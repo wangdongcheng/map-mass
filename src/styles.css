@@ -1409,6 +1409,7 @@ body {
 .desktop-map-list-switch button { min-height: 30px; padding: 4px 12px; }
 @media (min-width: 641px) {
   .map-church-list__handle { display: none; }
+  .map-church-list__toolbar .map-church-list__switch { display: none; }
   .church-search { max-height: calc(100dvh - 100px); }
 }
 
