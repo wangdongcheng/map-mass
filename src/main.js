@@ -44,17 +44,7 @@ map.on("load", async () => {
   initialiseMapAtmosphere(map);
 
   try {
-    const [allChurches, { churchModelRegistry }] = await Promise.all([
-      churchesPromise,
-      import("./map/church-models/index.js")
-    ]);
-    const noMassChurchIds = new Set(
-      allChurches.filter((church) => !church.hasMassTimes).slice(0, 5)
-        .map((church) => church.id)
-    );
-    const churches = allChurches.filter((church) =>
-      churchModelRegistry.has(church.id) || noMassChurchIds.has(church.id)
-    );
+    const churches = await churchesPromise;
     filterStore = createChurchFilterStore(churches);
     churchMarkers = churches.map((church) =>
       addChurchMarker(map, church, () => navigation.selectChurch(church.id))
