@@ -12,6 +12,18 @@ const BUBBLE_POINTER_GAP = 2;
 
 const bubbleGroups = new WeakMap();
 
+function getElapsedMassSector(remainingFraction) {
+  const elapsedFraction = 1 - remainingFraction;
+  if (elapsedFraction <= 0) return "";
+  if (elapsedFraction >= 1) return "M10 1 A9 9 0 1 1 10 19 A9 9 0 1 1 10 1 Z";
+
+  const angle = elapsedFraction * 2 * Math.PI;
+  const x = 10 + 9 * Math.sin(angle);
+  const y = 10 - 9 * Math.cos(angle);
+  const largeArc = elapsedFraction > 0.5 ? 1 : 0;
+  return `M10 10 L10 1 A9 9 0 ${largeArc} 1 ${x} ${y} Z`;
+}
+
 function getBubbleGroup(map) {
   if (bubbleGroups.has(map)) {
     return bubbleGroups.get(map);
@@ -69,9 +81,16 @@ export function addChurchMarker(map, church, onSelect) {
   );
   currentMass.title = "Mass in progress — show church details";
 
-  const currentMassIcon = document.createElement("span");
-  currentMassIcon.className = "current-mass-indicator__pie";
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  const currentMassIcon = document.createElementNS(svgNamespace, "svg");
+  currentMassIcon.setAttribute("class", "current-mass-indicator__pie");
+  currentMassIcon.setAttribute("viewBox", "0 0 20 20");
   currentMassIcon.setAttribute("aria-hidden", "true");
+  currentMassIcon.innerHTML =
+    '<circle cx="10" cy="10" r="9.5" fill="#fff" stroke="#e8cfd3"/>';
+  const currentMassSector = document.createElementNS(svgNamespace, "path");
+  currentMassSector.setAttribute("fill", "#d9726b");
+  currentMassIcon.append(currentMassSector);
   const startingSoonIcon = document.createElement("img");
   startingSoonIcon.className = "current-mass-indicator__hourglass";
   startingSoonIcon.src = "/mass-hourglass.svg";
@@ -264,7 +283,13 @@ export function addChurchMarker(map, church, onSelect) {
     const hasIndicator = hasCurrentMass || startingSoon !== null;
     currentMass.hidden = !hasIndicator;
     currentMassAnchor.hidden = !hasIndicator || !isVisible;
-    currentMassIcon.hidden = !hasCurrentMass;
+    currentMassIcon.toggleAttribute("hidden", !hasCurrentMass);
+    if (hasCurrentMass) {
+      currentMassSector.setAttribute(
+        "d",
+        getElapsedMassSector(current.remainingFraction)
+      );
+    }
     startingSoonIcon.hidden = startingSoon === null;
 
     if (hasIndicator && !currentMassMarker) {
@@ -278,10 +303,6 @@ export function addChurchMarker(map, church, onSelect) {
       currentMassMarker.remove();
       currentMassMarker = null;
     }
-    currentMassIcon.style.setProperty(
-      "--mass-remaining",
-      `${current.remainingFraction * 100}%`
-    );
     const statusLabel = hasCurrentMass
       ? `Mass in progress at ${church.name}. About ${current.remainingMinutes} ${
           current.remainingMinutes === 1 ? "minute" : "minutes"

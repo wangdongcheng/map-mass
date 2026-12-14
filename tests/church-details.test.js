@@ -34,6 +34,10 @@ class FakeElement {
   prepend(node) { this.children.unshift(node); node.parent = this; }
   setAttribute(key, value) { this.attributes[key] = value; }
   removeAttribute(key) { delete this.attributes[key]; }
+  toggleAttribute(key, active) {
+    if (active) this.setAttribute(key, "");
+    else this.removeAttribute(key);
+  }
   addEventListener(key, handler) { this.events[key] = handler; }
   removeEventListener(key) { delete this.events[key]; }
   showModal() { this.open = true; }
@@ -67,7 +71,12 @@ function fixture({ languages = ["English", "Maltese", "Italian"], masses, photoU
   }
   const body = new FakeElement("body");
   const document = new FakeElement("document");
-  Object.assign(document, { body, createElement: (tag) => new FakeElement(tag), activeElement: null });
+  Object.assign(document, {
+    body,
+    createElement: (tag) => new FakeElement(tag),
+    createElementNS: (_, tag) => new FakeElement(tag),
+    activeElement: null
+  });
   const timers = new Map();
   let clock = 0, nextTimer = 0;
   const advance = (milliseconds) => {
@@ -125,6 +134,18 @@ test("marker Mass indicators follow filtered sessions and suppress live status f
   const { controller, markers } = fixture({ masses: [english, maltese] });
   const indicator = markers.find(marker => marker.element.className === "current-mass-marker-anchor").element;
   assert.equal(indicator.hidden, false);
+  const [pie, hourglass] = indicator.children[0].children;
+  const sector = pie.children.find((child) => child.tag === "path");
+  assert.equal(pie.tag, "svg");
+  assert.match(sector.attributes.d, /^M10 10 L10 1 A9 9 0 0 1 .* 19 Z$/);
+  controller.updateCurrentMassStatus(new Date("2026-10-09T07:00:00Z"));
+  assert.equal(sector.attributes.d, "", "the pie starts empty");
+  controller.updateCurrentMassStatus(new Date("2026-10-09T07:45:00Z"));
+  assert.match(sector.attributes.d, /^M10 10 L10 1 A9 9 0 1 1 1 .* Z$/);
+  controller.updateCurrentMassStatus(new Date("2026-10-09T06:50:00Z"));
+  assert.equal(pie.attributes.hidden, "");
+  assert.equal(hourglass.hidden, false);
+  controller.updateCurrentMassStatus(new Date("2026-10-09T07:30:00Z"));
   controller.setMassFilter([maltese]);
   assert.equal(indicator.hidden, true, "English Mass is hidden by the Maltese filter");
   controller.updateCurrentMassStatus(new Date("2026-10-09T07:30:00Z"));
@@ -231,10 +252,13 @@ for (const [status, time, icon] of [
     const anchor = f.markers.find((marker) => marker.element.className === "current-mass-marker-anchor").element;
     const trigger = anchor.children[0];
     assert.equal(trigger.hidden, false);
-    assert.equal(trigger.children.find((child) => child.className === icon).hidden, false);
+    const activeIcon = trigger.children.find(
+      (child) => (child.className ?? child.attributes.class) === icon
+    );
+    assert.equal(activeIcon.tag === "svg" ? "hidden" in activeIcon.attributes : activeIcon.hidden, false);
     assert.match(trigger.attributes["aria-label"], /Show church details/);
     const isOpen = () => f.controller.marker.element.classList.contains("is-bubble-open");
-    return { ...f, anchor, trigger, isOpen };
+    return { ...f, anchor, trigger, activeIcon, isOpen };
   };
 
   test(`${status} indicator: mouse hover shows a temporary card without selecting the church`, () => {
@@ -274,7 +298,7 @@ for (const [status, time, icon] of [
     assert.equal(f.isOpen(), true);
     assert.equal(f.getSelections(), 0);
     const cross = f.controller.marker.element.children.find((child) => child.className === "church-cross");
-    for (const target of [cross, f.trigger.children.find((child) => child.className === icon)]) {
+    for (const target of [cross, f.activeIcon, ...f.activeIcon.children]) {
       f.document.events.click({ target });
       assert.equal(f.isOpen(), true, "crosses and indicator contents must not dismiss the card");
     }

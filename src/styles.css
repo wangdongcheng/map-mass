@@ -775,21 +775,7 @@ body {
   display: none;
 }
 
-.current-mass-indicator__pie {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 20px;
-  height: 20px;
-  border: 1px solid rgb(139 15 35 / 20%);
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    rgb(201 54 44 / 70%) calc(100% - var(--mass-remaining, 100%)),
-    #fff 0
-  );
-}
-
+.current-mass-indicator__pie,
 .current-mass-indicator__hourglass {
   position: relative;
   z-index: 1;
