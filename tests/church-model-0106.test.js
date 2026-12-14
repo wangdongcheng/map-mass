@@ -6,7 +6,7 @@ import { churchModel0106 } from "../src/map/church-models/0106/config.js";
 import { churchModelRegistry } from "../src/map/church-models/registry.js";
 import { disposeModel } from "../src/map/church-models/shared/dispose-model.js";
 
-test("0106 traces the pinned chapel footprint and faces its southern approach", () => {
+test("0106 traces the pinned chapel footprint and faces northwest", () => {
   assert.equal(churchModelRegistry.get("0106"), churchModel0106);
   const context = JSON.parse(readFileSync(new URL("../references/map/0106/0106-osm-context.geojson", import.meta.url), "utf8"));
   const corners = context.features.find(f => f.id === "building:56576890-1272").geometry.coordinates[0].slice(0, 4);
@@ -26,7 +26,7 @@ test("0106 traces the pinned chapel footprint and faces its southern approach", 
   }
   for (const point of expected) assert.ok(ground.some(v => v.distanceTo(point) < 0.02), "each source corner is preserved");
   const entrance = model.getObjectByName("main-entrance").getWorldPosition(new THREE.Vector3());
-  assert.ok(entrance.x > 0 && entrance.z > 0, "entrance faces SE rather than the rear NW end");
+  assert.ok(entrance.x < 0 && entrance.z < 0, "entrance is at the northwest end");
   assert.ok(model.getObjectByName("raised-rear-annex"));
   assert.ok(model.getObjectByName("facade-oculus"));
   assert.ok(model.getObjectByName("facade-cross"));

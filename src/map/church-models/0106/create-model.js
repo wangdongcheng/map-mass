@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { addBox } from "../shared/geometry.js";
 
-// Metre coordinates traced from building:56576890-1272 in the pinned context.
+// Metre coordinates traced from building:56576890-1272, with local -X at the northwest end.
 export const FOOTPRINT = [
-  [4.3345388548, 2.2118633703], [-3.9706516028, 2.4116452338],
-  [-4.1989739416, -2.4116452343], [3.8350866883, -2.2118633707]
+  [4.1989739416, 2.4116452343], [-3.8350866883, 2.2118633707],
+  [-4.3345388548, -2.2118633703], [3.9706516028, -2.4116452338]
 ];
 const FRONT = -4.09;
 
